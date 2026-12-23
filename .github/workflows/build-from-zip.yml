@@ -54,7 +54,20 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/app.p12"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/app.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing secret: this APK will not update over earlier installs"
+          fi
+
       - name: Test and build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
           cd "$PROJECT_DIR"
@@ -79,3 +92,4 @@ jobs:
           name: build-log
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
+          
